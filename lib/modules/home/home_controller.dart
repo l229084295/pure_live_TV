@@ -11,6 +11,8 @@ import 'package:pure_live/common/base/base_controller.dart';
 class HomeController extends BasePageController {
   var datetime = "00:00".obs;
   static List<String> mainPageOptions = ["直播关注", "热门直播", "分区类别", "搜索直播", "观看记录", "关注分区"];
+  Timer? _initTimer;
+  static final DateFormat _formatter = DateFormat('yyyy年MM月dd日 HH:mm:ss', 'zh_CN');
 
   late ScrollController listScrollController;
   final hasNewVersion = false.obs;
@@ -76,11 +78,15 @@ class HomeController extends BasePageController {
   }
 
   void initTimer() {
-    Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      DateTime now = DateTime.now();
-      DateFormat formatter = DateFormat('yyyy年MM月dd日 HH:mm:ss', 'zh_CN');
-      datetime.value = formatter.format(now);
+    _initTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      datetime.value = _formatter.format(DateTime.now());
     });
+  }
+
+  @override
+  void onClose() {
+    _initTimer?.cancel();
+    super.onClose();
   }
 
   @override

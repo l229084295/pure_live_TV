@@ -15,8 +15,8 @@ class HighlightWidget extends StatelessWidget {
   final FocusOnKeyDownCallback? onLeftKey;
   final FocusOnKeyDownCallback? onRightKey;
   final Function(bool)? onFocusChange;
-  final Function()? onTap;
-  final Function()? onLongTap;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongTap;
   final Color foucsedColor;
   final Color color;
   final bool autofocus;
@@ -69,12 +69,14 @@ class HighlightWidget extends StatelessWidget {
                       e.logicalKey == LogicalKeyboardKey.controlRight ||
                       e.logicalKey == LogicalKeyboardKey.controlLeft) {
                     eventDirection = 0;
-                    var now = DateTime.now().millisecondsSinceEpoch;
+                    final now = DateTime.now().millisecondsSinceEpoch;
                     if (now - currentTimeStamp > 500 && currentTimeStamp != 0) {
                       currentTimeStamp = 0;
-                      return onLongTap?.call() ?? KeyEventResult.ignored;
+                      onLongTap?.call();
+                      return KeyEventResult.handled;
                     }
-                    return onTap?.call() ?? KeyEventResult.ignored;
+                    onTap?.call();
+                    return KeyEventResult.handled;
                   }
                 }
                 if (e is KeyDownEvent) {

@@ -109,7 +109,7 @@ class SettingsPage extends GetView<SettingsService> {
             () => SettingsItemWidget(
               focusNode: controller.videoPlayerNode,
               title: "播放器设置",
-              items: const {0: "Mpv播放器", 1: "Ijk播放器", 2: "Exo播放器"},
+              items: const {0: "Mpv播放器", 1: "Exo播放器"},
               value: controller.videoPlayerIndex.value,
               onChanged: (e) {
                 controller.videoPlayerIndex.value = e;
@@ -158,14 +158,14 @@ class SettingsPage extends GetView<SettingsService> {
             );
           }),
           Obx(() {
-            if (controller.videoPlayerIndex.value != 2) return const SizedBox.shrink();
+            if (controller.videoPlayerIndex.value != 1) return const SizedBox.shrink();
             return Column(
               children: [
                 AppStyle.vGap24,
                 SettingsItemWidget(
                   focusNode: controller.useFallbackPlayerNode,
                   title: "Exo无法播放时使用备用播放器",
-                  items: const {0: "Mpv播放器", 1: "Ijk播放器"},
+                  items: const {0: "Mpv播放器"},
                   value: controller.useFallbackPlayer.value,
                   onChanged: (e) {
                     controller.useFallbackPlayer.value = e;

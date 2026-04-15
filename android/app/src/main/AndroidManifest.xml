@@ -65,7 +65,8 @@
       android:required="true" />
   <application 
       android:label="@string/AppName" 
-      android:name="${applicationName}" 
+      android:name="${applicationName}"
+      android:hardwareAccelerated="true"
       android:icon="@mipmap/ic_launcher" 
       android:banner="@drawable/app_banner"
       android:usesCleartextTraffic="true" 
@@ -78,7 +79,6 @@
       android:launchMode="singleTop" 
       android:theme="@style/LaunchTheme" 
       android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|uiMode|navigation|density|fontScale"
-      android:hardwareAccelerated="true" 
       android:windowSoftInputMode="adjustResize" 
       android:screenOrientation="landscape">
       <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />

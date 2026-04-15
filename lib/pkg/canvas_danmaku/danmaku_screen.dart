@@ -477,11 +477,19 @@ class _DanmakuScreenState extends State<DanmakuScreen> with TickerProviderStateM
     final staticDuration = _option.duration * 1000;
 
     while (_running && mounted) {
-      await Future.delayed(const Duration(milliseconds: 16));
+      await Future.delayed(const Duration(milliseconds: 32));
       final tracksToRemove = <double>[];
       // 移除屏幕外滚动弹幕（遍历所有轨道）
       _scrollDanmakuByTrack.forEach((trackY, items) {
-        items.removeWhere((item) => item.xPosition + item.width < 0);
+        items.removeWhere((item) {
+          if (item.xPosition + item.width < 0) {
+            // 释放 ui.Paragraph 引用，防止 native 内存泄漏
+            item.paragraph = null;
+            item.strokeParagraph = null;
+            return true;
+          }
+          return false;
+        });
         // 清理空轨道
         if (items.isEmpty) {
           tracksToRemove.add(trackY);
@@ -490,22 +498,36 @@ class _DanmakuScreenState extends State<DanmakuScreen> with TickerProviderStateM
       for (final trackY in tracksToRemove) {
         _scrollDanmakuByTrack.remove(trackY);
       }
-      // 移除顶部弹幕
-      _topDanmakuItems.removeWhere((item) => (_tick - item.creationTime) >= staticDuration);
-      // 移除底部弹幕
-      _bottomDanmakuItems.removeWhere((item) => (_tick - item.creationTime) >= staticDuration);
+      // 移除顶部弹幕（释放 Paragraph 引用）
+      _topDanmakuItems.removeWhere((item) {
+        if ((_tick - item.creationTime) >= staticDuration) {
+          item.paragraph = null;
+          item.strokeParagraph = null;
+          return true;
+        }
+        return false;
+      });
+      // 移除底部弹幕（释放 Paragraph 引用）
+      _bottomDanmakuItems.removeWhere((item) {
+        if ((_tick - item.creationTime) >= staticDuration) {
+          item.paragraph = null;
+          item.strokeParagraph = null;
+          return true;
+        }
+        return false;
+      });
       // 移除高级弹幕
       _specialDanmakuItems.removeWhere(
         (item) => (_tick - item.creationTime) >= (item.content as SpecialDanmakuContentItem).duration,
       );
 
-      // 若存在滚动或高级弹幕，触发重绘
-      if (_scrollDanmakuByTrack.isNotEmpty || _specialDanmakuItems.isNotEmpty) {
-        if (mounted) setState(() {});
-      }
-
-      /// 重绘静态弹幕
-      if (mounted) {
+      // 合并为单次 setState 调用，减少重建开销
+      if (mounted && (
+          _scrollDanmakuByTrack.isNotEmpty ||
+          _specialDanmakuItems.isNotEmpty ||
+          _topDanmakuItems.isNotEmpty ||
+          _bottomDanmakuItems.isNotEmpty
+      )) {
         setState(() {
           _staticAnimationController.value = 0;
         });
@@ -528,104 +550,99 @@ class _DanmakuScreenState extends State<DanmakuScreen> with TickerProviderStateM
     _danmakuHeight = textPainter.height;
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth != _viewWidth) {
-          _viewWidth = constraints.maxWidth;
-        }
+        final double newViewWidth = constraints.maxWidth;
         final screenHeight = constraints.maxHeight;
         final topOffset = _option.topAreaDistance;
         final bottomOffset = _option.bottomAreaDistance;
-        double displayHeight = (screenHeight - topOffset - bottomOffset) * _option.area;
-        _trackCount = (displayHeight / _danmakuHeight).floor();
-        _trackCount.clamp(0, (displayHeight / _danmakuHeight).floor());
-        _trackYPositions.clear();
-        for (int i = 0; i < _trackCount; i++) {
-          double trackY = topOffset + (i * _danmakuHeight);
-          _trackYPositions.add(trackY);
+        final double displayHeight = (screenHeight - topOffset - bottomOffset) * _option.area;
+        final int newTrackCount = (displayHeight / _danmakuHeight).floor();
+
+        // 仅当宽度或轨道数变化时重新计算，避免每帧重建 widget 树
+        if (newViewWidth != _viewWidth || newTrackCount != _trackYPositions.length) {
+          _viewWidth = newViewWidth;
+          _trackYPositions.clear();
+          for (int i = 0; i < newTrackCount; i++) {
+            double trackY = topOffset + (i * _danmakuHeight);
+            _trackYPositions.add(trackY);
+          }
         }
 
-        return Stack(
-          children: [
-            Positioned(
-              top: 0, // 上接顶部预留区
-              bottom: 0, // 下接底部预留区
-              left: 0,
-              right: 0,
-              child: ClipRect(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: _option.opacity,
-                    child: Stack(
-                      children: [
-                        RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _animationController,
-                            builder: (context, child) {
-                              List<DanmakuItem> allScrollDanmakus = [];
-                              _scrollDanmakuByTrack.forEach((trackY, items) => allScrollDanmakus.addAll(items));
-                              return CustomPaint(
-                                painter: ScrollDanmakuPainter(
-                                  _animationController.value,
-                                  allScrollDanmakus,
-                                  _option.duration,
-                                  _option.fontSize,
-                                  _option.fontWeight,
-                                  _option.showStroke,
-                                  _danmakuHeight,
-                                  _running,
-                                  _tick,
-                                ),
-                                child: Container(),
-                              );
-                            },
-                          ),
-                        ),
-                        RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _staticAnimationController,
-                            builder: (context, child) {
-                              return CustomPaint(
-                                painter: StaticDanmakuPainter(
-                                  _staticAnimationController.value,
-                                  _topDanmakuItems,
-                                  _bottomDanmakuItems,
-                                  _option.duration,
-                                  _option.fontSize,
-                                  _option.fontWeight,
-                                  _option.showStroke,
-                                  _danmakuHeight,
-                                  _running,
-                                  _tick,
-                                ),
-                                child: Container(),
-                              );
-                            },
-                          ),
-                        ),
-                        RepaintBoundary(
-                          child: AnimatedBuilder(
-                            animation: _animationController, // 与滚动弹幕共用控制器
-                            builder: (context, child) {
-                              return CustomPaint(
-                                painter: SpecialDanmakuPainter(
-                                  _animationController.value,
-                                  _specialDanmakuItems,
-                                  _option.fontSize,
-                                  _option.fontWeight,
-                                  _running,
-                                  _tick,
-                                ),
-                                child: Container(),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
+        return RepaintBoundary(
+          child: ClipRect(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: _option.opacity,
+                child: Stack(
+                  children: [
+                    RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _animationController,
+                        builder: (context, child) {
+                          // 使用 expand 避免中间 List 分配泄漏
+                          final allScrollDanmakus =
+                              _scrollDanmakuByTrack.values.expand((items) => items).toList();
+                          return CustomPaint(
+                            painter: ScrollDanmakuPainter(
+                              _animationController.value,
+                              allScrollDanmakus,
+                              _option.duration,
+                              _option.fontSize,
+                              _option.fontWeight,
+                              _option.showStroke,
+                              _danmakuHeight,
+                              _running,
+                              _tick,
+                            ),
+                            child: Container(),
+                          );
+                        },
+                      ),
                     ),
-                  ),
+                    RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _staticAnimationController,
+                        builder: (context, child) {
+                          return CustomPaint(
+                            painter: StaticDanmakuPainter(
+                              _staticAnimationController.value,
+                              _topDanmakuItems,
+                              _bottomDanmakuItems,
+                              _option.duration,
+                              _option.fontSize,
+                              _option.fontWeight,
+                              _option.showStroke,
+                              _danmakuHeight,
+                              _running,
+                              _tick,
+                            ),
+                            child: Container(),
+                          );
+                        },
+                      ),
+                    ),
+                    RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _animationController, // 与滚动弹幕共用控制器
+                        builder: (context, child) {
+                          return CustomPaint(
+                            painter: SpecialDanmakuPainter(
+                              _animationController.value,
+                              _specialDanmakuItems,
+                              _option.fontSize,
+                              _option.fontWeight,
+                              _running,
+                              _tick,
+                            ),
+                            child: Container(),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         );
       },
     );

@@ -41,7 +41,11 @@ class ScrollDanmakuPainter extends CustomPainter {
     final Canvas pictureCanvas = Canvas(pictureRecorder);
     _drawDanmakus(pictureCanvas, size, startPosition);
     final ui.Picture picture = pictureRecorder.endRecording();
-    canvas.drawPicture(picture);
+    try {
+      canvas.drawPicture(picture);
+    } finally {
+      picture.dispose();
+    }
   }
 
   void _drawDanmakus(Canvas canvas, Size size, double startPosition) {

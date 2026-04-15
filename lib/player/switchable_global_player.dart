@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:developer';
-import 'fijk_adapter.dart';
 import 'media_kit_adapter.dart';
 import 'unified_player_interface.dart';
 import 'package:rxdart/rxdart.dart' as rx;
@@ -8,7 +7,7 @@ import 'package:pure_live/common/index.dart';
 import 'package:pure_live/player/video_player_adapter.dart';
 import 'package:get/get.dart' hide Rx; // Avoid conflict with RxDart
 
-enum PlayerEngine { mediaKit, fijk, exo }
+enum PlayerEngine { mediaKit, exo }
 
 class SwitchableGlobalPlayer {
   static final SwitchableGlobalPlayer _instance = SwitchableGlobalPlayer._internal();
@@ -60,8 +59,6 @@ class SwitchableGlobalPlayer {
     switch (engine) {
       case PlayerEngine.mediaKit:
         return MediaKitPlayerAdapter();
-      case PlayerEngine.fijk:
-        return FijkPlayerAdapter();
       case PlayerEngine.exo:
         return VideoPlayerAdapter();
     }
@@ -193,31 +190,34 @@ class SwitchableGlobalPlayer {
   }
 
   Widget getVideoWidget(Widget? child) {
-    return Obx(() {
-      final engineKey = ValueKey("${_currentEngine.name}_${_videoKey.value}");
+    // 使用 RepaintBoundary 隔离 Video 渲染层，避免 Obx 重建影响 native surface
+    return RepaintBoundary(
+      child: Obx(() {
+        final engineKey = ValueKey("${_currentEngine.name}_${_videoKey.value}");
 
-      if (!isInitialized.value) {
-        return _buildPlaceholder();
-      }
-      return KeyedSubtree(
-        key: engineKey,
-        child: Material(
-          key: ValueKey(settings.videoFitIndex.value),
-          child: Scaffold(
-            backgroundColor: Colors.black,
-            body: Stack(
-              fit: StackFit.passthrough,
-              children: [
-                Container(color: Colors.black),
-                _currentPlayer?.getVideoWidget(settings.videoFitIndex.value, child) ?? const SizedBox(),
-                child ?? const SizedBox(),
-              ],
+        if (!isInitialized.value) {
+          return _buildPlaceholder();
+        }
+        return KeyedSubtree(
+          key: engineKey,
+          child: Material(
+            key: ValueKey(settings.videoFitIndex.value),
+            child: Scaffold(
+              backgroundColor: Colors.black,
+              body: Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  Container(color: Colors.black),
+                  _currentPlayer?.getVideoWidget(settings.videoFitIndex.value, child) ?? const SizedBox(),
+                  child ?? const SizedBox(),
+                ],
+              ),
+              resizeToAvoidBottomInset: true,
             ),
-            resizeToAvoidBottomInset: true,
           ),
-        ),
-      );
-    });
+        );
+      }),
+    );
   }
 
   Widget _buildPlaceholder() {

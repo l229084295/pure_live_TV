@@ -85,6 +85,11 @@ class WebScoketUtils {
 
   /// 连接完成
   void ready() {
+    // 防止 close() 调用后 connect() 异步完成导致连接重新打开
+    if (status == SocketStatus.closed) {
+      webSocket?.sink.close();
+      return;
+    }
     status = SocketStatus.connected;
 
     streamSubscription = webSocket?.stream.listen(

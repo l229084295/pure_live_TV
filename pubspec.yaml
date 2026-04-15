@@ -34,9 +34,7 @@ dependencies:
   media_kit: ^1.2.6 # Primary package.
   media_kit_video: ^2.0.1 # For video rendering.
   media_kit_libs_video: ^1.0.7 # Native video dependencies.
-  video_player: ^2.11.1 
-  flv_lzc:
-    git: https://github.com/liuchuancong/flv_lzc.git
+  video_player: ^2.11.1
   bordered_text: ^3.0.0
   dart_sm: ^0.1.5
   flutter_color: ^2.1.0
@@ -72,7 +70,7 @@ dependencies:
   dart_tars_protocol:
     git: https://github.com/xiaoyaocz/dart_tars_protocol.git
   html_unescape: ^2.0.0
-  flutter_inappwebview: ^6.2.0-beta.2
+  flutter_inappwebview: ^6.1.5
   connectivity_plus: ^7.0.0 
   qr_flutter: ^4.1.0 
   # 给web端通信
