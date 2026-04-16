@@ -503,6 +503,15 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flv_lzc:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: HEAD
+      resolved-ref: "030d611dd4ebff40962a13209bb56230853f4f9f"
+      url: "https://github.com/liuchuancong/flv_lzc.git"
+    source: git
+    version: "1.0.4"
   font_awesome_flutter:
     dependency: "direct main"
     description:

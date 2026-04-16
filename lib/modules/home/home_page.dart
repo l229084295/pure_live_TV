@@ -79,8 +79,6 @@ class HomePage extends GetView<HomeController> {
               Text("纯粹直播", style: AppStyle.titleStyleWhite),
               AppStyle.hGap24,
               const Spacer(),
-              Obx(() => Text(controller.datetime.value, style: AppStyle.titleStyleWhite.copyWith(fontSize: 36.w))),
-              AppStyle.hGap32,
               HighlightButton(
                 focusNode: controller.focusNodes.first,
                 iconData: Icons.settings,

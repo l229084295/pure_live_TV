@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
+import 'fijk_adapter.dart';
 import 'media_kit_adapter.dart';
 import 'unified_player_interface.dart';
 import 'package:rxdart/rxdart.dart' as rx;
@@ -7,7 +8,7 @@ import 'package:pure_live/common/index.dart';
 import 'package:pure_live/player/video_player_adapter.dart';
 import 'package:get/get.dart' hide Rx; // Avoid conflict with RxDart
 
-enum PlayerEngine { mediaKit, exo }
+enum PlayerEngine { mediaKit, fijk, exo }
 
 class SwitchableGlobalPlayer {
   static final SwitchableGlobalPlayer _instance = SwitchableGlobalPlayer._internal();
@@ -59,6 +60,8 @@ class SwitchableGlobalPlayer {
     switch (engine) {
       case PlayerEngine.mediaKit:
         return MediaKitPlayerAdapter();
+      case PlayerEngine.fijk:
+        return FijkPlayerAdapter();
       case PlayerEngine.exo:
         return VideoPlayerAdapter();
     }
