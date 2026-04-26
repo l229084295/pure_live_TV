@@ -161,7 +161,7 @@ class LivePlayController extends StateController {
 
     liveStatus.value = liveRoom.status! || liveRoom.isRecord!;
     if (liveStatus.value) {
-      getPlayQualites();
+      await getPlayQualites();
       if (currentPlayRoom.value.platform == Sites.iptvSite) {
         settings.addRoomToHistory(currentPlayRoom.value);
       } else {
@@ -218,7 +218,7 @@ class LivePlayController extends StateController {
 
     liveStatus.value = liveRoom.status! || liveRoom.isRecord!;
     if (liveStatus.value) {
-      getPlayQualites();
+      await getPlayQualites();
       if (currentPlayRoom.value.platform == Sites.iptvSite) {
         settings.addRoomToHistory(currentPlayRoom.value);
       } else {
@@ -291,11 +291,14 @@ class LivePlayController extends StateController {
     liveDanmaku.onReady = null;
     // 移除系统消息添加逻辑（原messages相关）
     liveDanmaku.onMessage = (msg) {
+      log('[DANMAKU] onMessage: type=${msg.type}, vc=${videoController != null ? "SET" : "NULL"}', name: 'LivePlay');
       if (msg.type == LiveMessageType.chat) {
         if (settings.shieldList.every((element) => !msg.message.contains(element))) {
           // 保留弹幕发送到播放器的核心功能，移除messages添加
           if (videoController != null) {
             videoController?.sendDanmakuMessage(msg);
+          } else {
+            log('[DANMAKU] videoController NULL, drop', name: 'LivePlay');
           }
         }
       }
@@ -305,7 +308,7 @@ class LivePlayController extends StateController {
   }
 
   /// 初始化播放器
-  void getPlayQualites() async {
+  Future<void> getPlayQualites() async {
     try {
       var playQualites = await currentSite.liveSite.getPlayQualites(detail: detail.value!);
       if (playQualites.isEmpty) {
@@ -323,7 +326,7 @@ class LivePlayController extends StateController {
         if (matchedIndex != -1) {
           currentQuality.value = matchedIndex;
           isFirstLoad.value = false;
-          getPlayUrl();
+          await getPlayUrl();
           return;
         }
         // 未匹配到，根据用户偏好的"级别"选择最接近的清晰度
@@ -337,7 +340,7 @@ class LivePlayController extends StateController {
         isFirstLoad.value = false;
       }
 
-      getPlayUrl();
+      await getPlayUrl();
     } catch (e) {
       SmartDialog.showToast("无法读取视频信息,请按确定键重新获取");
       success.value = false;
@@ -351,7 +354,7 @@ class LivePlayController extends StateController {
     currentQuality.value = 0;
   }
 
-  void getPlayUrl() async {
+  Future<void> getPlayUrl() async {
     var playUrl = await currentSite.liveSite.getPlayUrls(
       detail: detail.value!,
       quality: qualites[currentQuality.value],
@@ -362,10 +365,10 @@ class LivePlayController extends StateController {
       return;
     }
     playUrls.value = playUrl;
-    setPlayer();
+    await setPlayer();
   }
 
-  void setPlayer() async {
+  Future<void> setPlayer() async {
     Map<String, String> headers = {};
     if (currentSite.id == 'bilibili') {
       headers = {

@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'danmaku_controller.dart';
@@ -92,6 +93,7 @@ class _DanmakuScreenState extends State<DanmakuScreen> with TickerProviderStateM
 
   // 绑定回调的方法
   void _bindControllerCallbacks() {
+    dev.log('[DANMAKU] _bindControllerCallbacks - binding callbacks to DanmakuController');
     _controller.onAddDanmaku = addDanmaku;
     _controller.onUpdateOption = updateOption;
     _controller.onPause = pause;
@@ -567,13 +569,15 @@ class _DanmakuScreenState extends State<DanmakuScreen> with TickerProviderStateM
           }
         }
 
-        return RepaintBoundary(
-          child: ClipRect(
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: _option.opacity,
-                child: Stack(
-                  children: [
+        return SizedBox.expand(
+          child: RepaintBoundary(
+            child: ClipRect(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: _option.opacity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
                     RepaintBoundary(
                       child: AnimatedBuilder(
                         animation: _animationController,
@@ -642,6 +646,7 @@ class _DanmakuScreenState extends State<DanmakuScreen> with TickerProviderStateM
                 ),
               ),
             ),
+          ),
           ),
         );
       },

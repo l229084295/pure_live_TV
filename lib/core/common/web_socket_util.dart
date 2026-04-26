@@ -59,8 +59,11 @@ class WebScoketUtils {
 
   StreamSubscription<dynamic>? streamSubscription;
 
+  int _connectGeneration = 0;
+
   void connect({bool retry = false}) async {
     close();
+    final myGeneration = ++_connectGeneration;
     try {
       var wsurl = url;
       if (backupUrl != null && backupUrl!.isNotEmpty && retry) {
@@ -73,8 +76,10 @@ class WebScoketUtils {
       );
 
       await webSocket?.ready;
+      if (myGeneration != _connectGeneration) return; // close() called during connect, abort
       ready();
     } catch (e) {
+      if (myGeneration != _connectGeneration) return;
       if (!retry) {
         connect(retry: true);
         return;
@@ -85,11 +90,6 @@ class WebScoketUtils {
 
   /// 连接完成
   void ready() {
-    // 防止 close() 调用后 connect() 异步完成导致连接重新打开
-    if (status == SocketStatus.closed) {
-      webSocket?.sink.close();
-      return;
-    }
     status = SocketStatus.connected;
 
     streamSubscription = webSocket?.stream.listen(
@@ -139,6 +139,7 @@ class WebScoketUtils {
 
   void close() {
     status = SocketStatus.closed;
+    _connectGeneration++; // invalidate any pending connect()
 
     streamSubscription?.cancel();
 

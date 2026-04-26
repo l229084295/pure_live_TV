@@ -1,3 +1,4 @@
+import 'dart:developer' as dev;
 import 'package:get/get.dart';
 import '../video_controller.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +55,12 @@ extension VideoDanmaku on VideoController {
 
   /// 发送弹幕
   void sendDanmakuMessage(LiveMessage msg) {
-    if (hideDanmaku.value) return;
+    dev.log('[DANMAKU] sendDanmakuMessage called, hideDanmaku=${hideDanmaku.value}, msg=${msg.message}');
+    if (hideDanmaku.value) {
+      dev.log('[DANMAKU] BLOCKED - hideDanmaku is true');
+      return;
+    }
+    dev.log('[DANMAKU] Adding to danmakuController...');
     danmakuController.addDanmaku(
       DanmakuContentItem(msg.message, color: Color.fromARGB(255, msg.color.r, msg.color.g, msg.color.b)),
     );

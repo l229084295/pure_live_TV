@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:get/get.dart';
 import 'package:pure_live/common/index.dart';
 import 'widgets/video_player/video_player.dart';
@@ -14,19 +13,17 @@ class LivePlayPage extends GetWidget<LivePlayController> {
     if (settings.enableScreenKeepOn.value) {
       WakelockPlus.toggle(enable: true);
     }
-    return BackButtonListener(onBackButtonPressed: onWillPop, child: buildVideoPlayer());
-  }
-
-  Future<bool> onWillPop() async {
-    try {
-      var exit = await controller.onBackPressed();
-      if (exit) {
-        Navigator.of(Get.context!).pop();
-      }
-    } catch (e) {
-      Navigator.of(Get.context!).pop();
-    }
-    return true;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldPop = await controller.onBackPressed();
+        if (shouldPop) {
+          Get.back();
+        }
+      },
+      child: buildVideoPlayer(),
+    );
   }
 
   Widget buildLoading() {
